@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+mi-router-lab/logs/*.json
+mi-router-lab/logs/*.log
+mi-router-lab/logs/*.jsonl
+fake-router/mode.txt

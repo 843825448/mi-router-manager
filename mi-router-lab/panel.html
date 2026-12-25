@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小米路由管家</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#ffffff; --card-fg:#1a1d21; --muted:#eef0f3; --muted-fg:#666c75;
+  --border:#e2e5ea; --secondary:#f3f5f7; --sec-fg:#1a1d21;
+  --accent:#2f6df6; --accent-fg:#fff; --accent-soft:#eaf1ff;
+  --ok:#1a9e5c; --ok-soft:#e6f6ee; --warn:#c77a09; --warn-soft:#fdf3e2;
+  --danger:#d14343; --danger-soft:#fdecec; --info:#2f6df6; --info-soft:#eaf1ff;
+  --s1:#2f6df6; --s2:#12a594; --s3:#e8703a; --s8:#d14343;
+  --radius:12px; --radius-sm:8px;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0f1114; --card:#171a1f; --card-fg:#e8eaed; --muted:#1e2228; --muted-fg:#9aa1ab;
+    --border:#272c33; --secondary:#22272e; --sec-fg:#e8eaed;
+    --accent:#5b8cff; --accent-fg:#fff; --accent-soft:#1b2740;
+    --ok:#3fbd7f; --ok-soft:#12241b; --warn:#e0a13a; --warn-soft:#2a2014;
+    --danger:#f0655f; --danger-soft:#2c1618; --info:#5b8cff; --info-soft:#1b2740;
+    --s1:#5b8cff; --s2:#2fc0ac; --s3:#f08a55; --s8:#f0655f;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--card-fg);font-family:var(--sans);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit;font-size:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 20px 64px}
+
+/* 顶栏 */
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:32px;height:32px;border-radius:9px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.logo svg{width:18px;height:18px;fill:#fff}
+.brand h1{font-size:16px;font-weight:500;letter-spacing:-.01em}
+.brand .sub{font-size:12px;color:var(--muted-fg);margin-top:-2px}
+.spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12px;background:var(--muted);color:var(--muted-fg);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted-fg)}
+.pill.on{background:var(--ok-soft);color:var(--ok)} .pill.on .dot{background:var(--ok)}
+.pill.off{background:var(--danger-soft);color:var(--danger)} .pill.off .dot{background:var(--danger)}
+
+/* 标签页 */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:20px;overflow-x:auto}
+.tab{padding:9px 14px;border:0;background:none;color:var(--muted-fg);cursor:pointer;font-size:14px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;transition:color .12s}
+.tab:hover{color:var(--card-fg)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.page{display:none} .page.active{display:block}
+
+/* 卡片 */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:14px;font-weight:500;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card h2 .hint{font-size:12px;font-weight:400;color:var(--muted-fg);margin-left:auto}
+
+/* 指标块 */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.metric{background:var(--muted);border-radius:var(--radius-sm);padding:14px 16px}
+.metric .k{font-size:12px;color:var(--muted-fg);margin-bottom:2px}
+.metric .v{font-size:23px;font-weight:500;letter-spacing:-.02em;line-height:1.25}
+.metric .v small{font-size:13px;font-weight:400;color:var(--muted-fg);margin-left:3px}
+
+/* 速率条 */
+.bars{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+.barrow{display:flex;align-items:center;gap:12px}
+.barrow .lab{width:52px;font-size:12px;color:var(--muted-fg);flex:0 0 auto}
+.barrow .track{flex:1;height:8px;background:var(--muted);border-radius:99px;overflow:hidden;display:block}
+.barrow .fill{display:block;height:100%;border-radius:99px;transition:width .4s ease;min-width:2px}
+.barrow .val{width:92px;text-align:right;font-size:13px;font-family:var(--mono);flex:0 0 auto}
+
+/* 表格 */
+.tbl{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.tbl th{text-align:left;font-weight:500;color:var(--muted-fg);padding:8px 10px;border-bottom:1px solid var(--border);font-size:12px}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--border);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr:hover{background:var(--muted)}
+.tag{display:inline-block;padding:1px 7px;border-radius:5px;font-size:11px;background:var(--muted);color:var(--muted-fg)}
+.tag.up{background:var(--ok-soft);color:var(--ok)}
+.tag.down{background:var(--danger-soft);color:var(--danger)}
+.tag.w2{background:var(--info-soft);color:var(--info)}
+.tag.w5{background:var(--warn-soft);color:var(--warn)}
+.mono{font-family:var(--mono);font-size:12px;color:var(--muted-fg)}
+
+/* 表单 */
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:150px}
+.field label{font-size:12px;color:var(--muted-fg)}
+input[type=text],input[type=password],select{background:var(--secondary);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 11px;color:var(--card-fg);outline:none;width:100%}
+input:focus,select:focus{border-color:var(--accent)}
+.btn{background:var(--accent);color:var(--accent-fg);border:0;border-radius:var(--radius-sm);padding:8px 16px;cursor:pointer;font-size:13px;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:var(--secondary);color:var(--card-fg);border:1px solid var(--border)}
+.btn.danger{background:var(--danger-soft);color:var(--danger)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* 登录 */
+.login{max-width:380px;margin:12vh auto;text-align:center}
+.login .logo{width:48px;height:48px;border-radius:13px;margin:0 auto 16px}
+.login .logo svg{width:26px;height:26px}
+.login h1{font-size:19px;font-weight:500;margin-bottom:6px}
+.login p{font-size:13px;color:var(--muted-fg);margin-bottom:22px}
+.login .field{text-align:left;margin-bottom:12px}
+.login .btn{width:100%;padding:10px}
+
+/* 消息 */
+.msg{padding:9px 13px;border-radius:var(--radius-sm);font-size:13px;margin-bottom:14px;display:none}
+.msg.show{display:block}
+.msg.err{background:var(--danger-soft);color:var(--danger)}
+.msg.ok{background:var(--ok-soft);color:var(--ok)}
+.msg.info{background:var(--info-soft);color:var(--info)}
+
+/* WiFi 频段 */
+.band{border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:10px;background:var(--card)}
+.band .hd{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.band .hd strong{font-weight:500;font-size:14px}
+.band .hd .spacer{flex:1}
+
+/* 报告 */
+pre{background:var(--muted);border-radius:var(--radius-sm);padding:14px;font-family:var(--mono);font-size:12px;line-height:1.65;overflow:auto;max-height:440px;color:var(--card-fg)}
+.empty{text-align:center;padding:40px 20px;color:var(--muted-fg);font-size:13px}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (max-width:620px){
+  .wrap{padding:16px 14px 48px}
+  .tbl{font-size:12px}
+  .tbl th,.tbl td{padding:7px 6px}
+  .hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div id="loginView" class="login">
+  <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 20.5a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5Zm0-5.2c1.5 0 2.7-.6 3.6-1.6a5.1 5.1 0 0 0 1.4-3.6c0-2.9-2.2-5.3-5-5.3s-5 2.4-5 5.3c0 1.3.5 2.6 1.4 3.6.9 1 2.1 1.6 3.6 1.6Zm0-2c-1.1 0-2-.4-2.7-1.1a4 4 0 0 1-1.1-2.9c0-1.9 1.5-3.5 3.8-3.5s3.8 1.6 3.8 3.5c0 1.1-.4 2.1-1.1 2.9-.7.7-1.6 1.1-2.7 1.1Z"/></svg></div>
+  <h1>小米路由管家</h1>
+  <p>输入路由器的管理密码</p>
+  <div class="msg" id="loginMsg"></div>
+  <div class="field" style="text-align:left">
+    <input type="password" id="pwd" placeholder="管理密码" autocomplete="current-password">
+  </div>
+  <button class="btn" id="loginBtn">登录</button>
+  <p style="margin-top:16px;font-size:12px" id="hostInfo"></p>
+</div>
+
+<div id="mainView" style="display:none">
+  <div class="top">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 20.5a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5Zm0-5.2c1.5 0 2.7-.6 3.6-1.6a5.1 5.1 0 0 0 1.4-3.6c0-2.9-2.2-5.3-5-5.3s-5 2.4-5 5.3c0 1.3.5 2.6 1.4 3.6.9 1 2.1 1.6 3.6 1.6Zm0-2c-1.1 0-2-.4-2.7-1.1a4 4 0 0 1-1.1-2.9c0-1.9 1.5-3.5 3.8-3.5s3.8 1.6 3.8 3.5c0 1.1-.4 2.1-1.1 2.9-.7.7-1.6 1.1-2.7 1.1Z"/></svg></div>
+      <div>
+        <h1 id="devName">小米路由管家</h1>
+        <div class="sub" id="devSub">—</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill" id="connPill"><span class="dot"></span><span id="connText">连接中</span></span>
+    <button class="btn ghost" id="refreshBtn">刷新</button>
+  </div>
+
+  <div class="msg" id="mainMsg"></div>
+
+  <div class="tabs">
+    <button class="tab active" data-p="overview">概览</button>
+    <button class="tab" data-p="devices">终端</button>
+    <button class="tab" data-p="wifi">WiFi</button>
+    <button class="tab" data-p="ports">网口</button>
+    <button class="tab" data-p="system">系统</button>
+  </div>
+
+  <div class="page active" id="p-overview">
+    <div class="card">
+      <h2>实时状态 <span class="hint" id="ovTime"></span></h2>
+      <div class="metrics" id="ovMetrics"></div>
+    </div>
+    <div class="card">
+      <h2>带宽占用</h2>
+      <div class="bars" id="ovBars"></div>
+    </div>
+    <div class="card">
+      <h2>设备信息</h2>
+      <div class="metrics" id="ovInfo"></div>
+    </div>
+  </div>
+
+  <div class="page" id="p-devices">
+    <div class="card">
+      <h2>终端列表 <span class="hint" id="devHint"></span></h2>
+      <div id="devBox"></div>
+    </div>
+  </div>
+
+  <div class="page" id="p-wifi">
+    <div class="card">
+      <h2>WiFi 配置 <span class="hint">修改后需在原厂后台确认生效</span></h2>
+      <div id="wifiBox"></div>
+    </div>
+  </div>
+
+  <div class="page" id="p-ports">
+    <div class="card">
+      <h2>网口状态</h2>
+      <div id="portsBox"></div>
+    </div>
+  </div>
+
+  <div class="page" id="p-system">
+    <div class="card">
+      <h2>固件</h2>
+      <div id="updBox"></div>
+    </div>
+    <div class="card">
+      <h2>兼容性检测 <span class="hint">探测本机可用的接口</span></h2>
+      <div class="row">
+        <button class="btn" id="compatBtn">重新检测</button>
+        <button class="btn ghost" id="copyBtn">复制报告</button>
+      </div>
+      <pre id="compatOut">尚未检测</pre>
+    </div>
+    <div class="card">
+      <h2>危险操作</h2>
+      <div class="row">
+        <button class="btn ghost" id="logoutBtn">退出登录</button>
+        <button class="btn danger" id="rebootBtn">重启路由器</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+// ---------- 工具 ----------
+function fmtBytes(b){
+  b = Number(b)||0;
+  if (b < 1024) return b + ' B';
+  const u = ['KB','MB','GB','TB'];
+  let i = -1;
+  do { b /= 1024; i++; } while (b >= 1024 && i < u.length-1);
+  return b.toFixed(b < 10 ? 2 : 1) + ' ' + u[i];
+}
+function fmtSpeed(bps){
+  bps = Number(bps)||0;
+  if (bps < 1024) return bps + ' B/s';
+  const u = ['KB/s','MB/s','GB/s'];
+  let i = -1;
+  do { bps /= 1024; i++; } while (bps >= 1024 && i < u.length-1);
+  return bps.toFixed(bps < 10 ? 2 : 1) + ' ' + u[i];
+}
+function fmtDur(s){
+  s = Number(s)||0;
+  const d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60);
+  if (d) return d + ' 天 ' + h + ' 小时';
+  if (h) return h + ' 小时 ' + m + ' 分';
+  return m + ' 分钟';
+}
+function msg(el, text, kind){
+  el.className = 'msg show ' + (kind||'info');
+  el.textContent = text;
+  if (kind === 'ok') setTimeout(()=>{ el.className='msg'; }, 2600);
+}
+async function api(path, opt){
+  const r = await fetch(path, Object.assign({headers:{'Content-Type':'application/json'}}, opt||{}));
+  const t = await r.text();
+  try { return JSON.parse(t); } catch(e){ return {ok:false, msg:'返回解析失败'}; }
+}
+function post(path, body){
+  return api(path, {method:'POST', body: JSON.stringify(body||{})});
+}
+
+// ---------- 标签页 ----------
+const PAGES = ['overview','devices','wifi','ports','system'];
+function showPage(name){
+  if (!PAGES.includes(name)) name = 'overview';
+  $$('.tab').forEach(x=>x.classList.toggle('active', x.dataset.p===name));
+  $$('.page').forEach(x=>x.classList.toggle('active', x.id==='p-'+name));
+}
+$$('.tab').forEach(b => b.onclick = () => {
+  showPage(b.dataset.p);
+  history.replaceState(null,'','#'+b.dataset.p);
+});
+window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
+
+// ---------- 登录 ----------
+$('#loginBtn').onclick = async () => {
+  const pwd = $('#pwd').value;
+  if (!pwd) return msg($('#loginMsg'), '请输入管理密码', 'err');
+  $('#loginBtn').disabled = true;
+  $('#loginBtn').innerHTML = '<span class="spin"></span>';
+  const r = await post('/api/login', {password: pwd});
+  $('#loginBtn').disabled = false;
+  $('#loginBtn').textContent = '登录';
+  if (r.ok) { $('#loginMsg').className='msg'; showMain(); loadAll(); }
+  else msg($('#loginMsg'), r.msg || '登录失败', 'err');
+};
+$('#pwd').addEventListener('keydown', e => { if (e.key==='Enter') $('#loginBtn').click(); });
+
+function showMain(){
+  $('#loginView').style.display='none';
+  $('#mainView').style.display='block';
+}
+
+// ---------- 加载 ----------
+async function loadAll(){
+  await Promise.all([loadOverview(), loadDevices(), loadWifi(), loadPorts(), loadUpdate()]);
+  loadState();
+  loadCompat();
+}
+
+// 兼容性检测：登录后自动跑一次
+let compatLoaded = false;
+async function loadCompat(){
+  if (compatLoaded) return;
+  compatLoaded = true;
+  await runCompat();
+}
+
+async function loadState(){
+  const r = await api('/api/state');
+  if (!r.ok) return;
+  const c = r.client || {};
+  $('#devName').textContent = c.model || '小米路由管家';
+  $('#devSub').textContent = [c.firmware ? '固件 '+c.firmware : '', c.hash ? '认证 '+c.hash : '']
+    .filter(Boolean).join(' · ') || r.host;
+  $('#hostInfo').textContent = '目标路由器：' + r.host;
+  const pill = $('#connPill');
+  if (r.logged){ pill.className='pill on'; $('#connText').textContent='已连接'; }
+  else if (r.reachable){ pill.className='pill off'; $('#connText').textContent='未登录'; }
+  else { pill.className='pill off'; $('#connText').textContent='路由器不可达'; }
+}
+
+async function loadOverview(){
+  const r = await api('/api/overview');
+  if (!r.ok) { msg($('#mainMsg'), r.msg||'读取失败','err'); return; }
+  const d = r.data, w = d.wan || {}, cpu = d.cpu || {}, mem = d.mem || {};
+  $('#ovTime').textContent = '更新于 ' + (d.time||'');
+  const peak = Math.max(w.downspeed||0, w.upspeed||0, 1);
+  const dl = Math.round((w.downspeed||0)/peak*100), ul = Math.round((w.upspeed||0)/peak*100);
+  $('#ovMetrics').innerHTML = `
+    <div class="metric"><div class="k">下载速率</div><div class="v">${fmtSpeed(w.downspeed)}</div></div>
+    <div class="metric"><div class="k">上传速率</div><div class="v">${fmtSpeed(w.upspeed)}</div></div>
+    <div class="metric"><div class="k">累计下载</div><div class="v">${fmtBytes(w.download)}</div></div>
+    <div class="metric"><div class="k">在线设备</div><div class="v">${d.online||0}<small>/ ${(d.count||{}).all||0}</small></div></div>`;
+  $('#ovBars').innerHTML = `
+    <div class="barrow"><span class="lab">下载</span>
+      <span class="track"><span class="fill" style="width:${dl}%;background:var(--s1)"></span></span>
+      <span class="val">${fmtSpeed(w.downspeed)}</span></div>
+    <div class="barrow"><span class="lab">上传</span>
+      <span class="track"><span class="fill" style="width:${ul}%;background:var(--s2)"></span></span>
+      <span class="val">${fmtSpeed(w.upspeed)}</span></div>`;
+  const s = d.state || {};
+  $('#ovInfo').innerHTML = `
+    <div class="metric"><div class="k">CPU 负载</div><div class="v">${cpu.load||0}<small>%</small></div></div>
+    <div class="metric"><div class="k">核心</div><div class="v">${cpu.core||0}<small>核 ${cpu.hz||''}</small></div></div>
+    <div class="metric"><div class="k">内存占用</div><div class="v">${mem.usage||0}<small>%</small></div></div>
+    <div class="metric"><div class="k">总内存</div><div class="v" style="font-size:19px">${mem.total||'—'}</div></div>`;
+}
+
+async function loadDevices(){
+  const r = await api('/api/devices');
+  if (!r.ok) { $('#devBox').innerHTML = '<div class="empty">'+(r.msg||'读取失败')+'</div>'; return; }
+  const devs = r.data.devs || [];
+  const on = devs.filter(d=>d.online).length;
+  $('#devHint').textContent = `${on} 台在线 / 共 ${devs.length} 台`;
+  if (!devs.length){ $('#devBox').innerHTML='<div class="empty">没有终端记录</div>'; return; }
+  const connTag = c => c==='有线' ? '<span class="tag">有线</span>'
+    : c==='2.4G' ? '<span class="tag w2">2.4G</span>'
+    : c==='5G' ? '<span class="tag w5">5G</span>' : '<span class="tag">'+c+'</span>';
+  $('#devBox').innerHTML = `<table class="tbl">
+    <thead><tr>
+      <th style="width:26%">设备</th><th style="width:15%" class="hide-sm">IP</th>
+      <th style="width:11%">接入</th><th style="width:9%" class="hide-sm">信号</th>
+      <th style="width:15%">下载</th><th style="width:15%">上传</th>
+      <th style="width:9%">状态</th>
+    </tr></thead><tbody>${devs.map(d=>`<tr>
+      <td title="${d.mac}"><div>${escapeHtml(d.name)}</div><div class="mono">${d.mac}</div></td>
+      <td class="mono hide-sm">${d.ip||'—'}</td>
+      <td>${connTag(d.conn)}</td>
+      <td class="mono hide-sm">${d.signal?d.signal+' dBm':'—'}</td>
+      <td class="mono">${fmtSpeed(d.downspeed)}</td>
+      <td class="mono">${fmtSpeed(d.upspeed)}</td>
+      <td>${d.online?'<span class="tag up">在线</span>':'<span class="tag down">离线</span>'}</td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+async function loadWifi(){
+  const r = await api('/api/wifi');
+  if (!r.ok) { $('#wifiBox').innerHTML='<div class="empty">'+(r.msg||'读取失败')+'</div>'; return; }
+  const bands = r.data.bands || [];
+  if (!bands.length){ $('#wifiBox').innerHTML='<div class="empty">没有读到 WiFi 配置</div>'; return; }
+  $('#wifiBox').innerHTML = bands.map(b=>`
+    <div class="band">
+      <div class="hd">
+        <strong>${escapeHtml(b.name||('频段 '+b.index))}</strong>
+        <span class="tag ${b.status?'':'down'}">${b.status?'已开启':'已关闭'}</span>
+        <span class="spacer"></span>
+        <span class="mono">${escapeHtml(b.ifname||'')} ${b.channel?'· 信道 '+b.channel:''}</span>
+      </div>
+      <div class="row">
+        <div class="field"><label>名称 (SSID)</label>
+          <input type="text" id="ssid-${b.index}" value="${escapeHtml(b.ssid)}"></div>
+        <div class="field"><label>密码</label>
+          <input type="text" id="pwd-${b.index}" value="${escapeHtml(b.password)}"></div>
+        <div class="field" style="max-width:150px"><label>加密</label>
+          <select id="enc-${b.index}">
+            <option value="mixed-psk"${b.encryption==='mixed-psk'?' selected':''}>WPA/WPA2 混合</option>
+            <option value="psk"${b.encryption==='psk'?' selected':''}>WPA2 个人版</option>
+            <option value="wpa2"${b.encryption==='wpa2'?' selected':''}>WPA2 个人版</option>
+            <option value="none"${b.encryption==='none'?' selected':''}>无密码</option>
+          </select></div>
+        <button class="btn" onclick="saveWifi(${b.index})">保存</button>
+      </div>
+    </div>`).join('');
+}
+
+async function saveWifi(index){
+  const r = await post('/api/wifi/set', {
+    index: index,
+    ssid: $('#ssid-'+index).value,
+    password: $('#pwd-'+index).value,
+    encryption: $('#enc-'+index).value
+  });
+  if (r.ok) msg($('#mainMsg'), '已提交修改，请到原厂后台确认生效', 'ok');
+  else msg($('#mainMsg'), r.msg || '保存失败', 'err');
+}
+
+async function loadPorts(){
+  const r = await api('/api/ports');
+  if (!r.ok) { $('#portsBox').innerHTML='<div class="empty">'+(r.msg||'读取失败')+'</div>'; return; }
+  const ports = r.data.ports || [];
+  if (!ports.length){ $('#portsBox').innerHTML='<div class="empty">没有读到网口信息</div>'; return; }
+  $('#portsBox').innerHTML = `<table class="tbl">
+    <thead><tr><th style="width:30%">网口</th><th style="width:25%">接口</th>
+      <th style="width:25%">速率</th><th style="width:20%">状态</th></tr></thead>
+    <tbody>${ports.map(p=>`<tr>
+      <td>${escapeHtml(p.name||p.devname)}</td>
+      <td class="mono">${escapeHtml(p.devname)}</td>
+      <td class="mono">${p.speed?p.speed+' Mbps':'—'}</td>
+      <td>${p.link?'<span class="tag up">已连接</span>':'<span class="tag down">未连接</span>'}</td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+async function loadUpdate(){
+  const r = await api('/api/update');
+  if (!r.ok) { $('#updBox').innerHTML='<div class="empty">'+(r.msg||'读取失败')+'</div>'; return; }
+  const d = r.data;
+  $('#updBox').innerHTML = d.needUpdate
+    ? `<div class="msg show info">发现新版本 ${escapeHtml(d.version)}</div>
+       <pre>${escapeHtml(d.changeLog||'（无更新日志）')}</pre>`
+    : `<div class="msg show ok">当前已是最新版本 ${escapeHtml(d.version||'')}</div>`;
+}
+
+async function runCompat(redetect){
+  const r = await post('/api/compat', {redetect: !!redetect});
+  if (!r.ok) { $('#compatOut').textContent = '检测失败：' + (r.msg||''); return; }
+  const d = r.data;
+  const lines = [];
+  lines.push('固件族    : ' + d.family_label + '（' + d.family + '）');
+  lines.push('哈希算法  : ' + d.hash + (d.newEncryptMode!=null ? '（newEncryptMode=' + d.newEncryptMode + '）' : ''));
+  lines.push('机型      : ' + (d.model||'未知') + ' / 固件 ' + (d.firmware||'未知'));
+  lines.push('画像      : ' + (d.profile||{}).label + '，' + (d.profile||{}).ports);
+  lines.push('');
+  lines.push('接口探测：');
+  Object.keys(d.resources||{}).forEach(k=>{
+    const res = d.resources[k];
+    lines.push('  [' + (res.ok?'命中':'未命中') + '] ' + res.label + (res.endpoint ? ' → ' + res.endpoint : ''));
+    (res.tried||[]).forEach(t => { if (!t.hit) lines.push('        试 ' + t.path + ' → ' + t.status); });
+  });
+  const text = lines.join('\n');
+  $('#compatOut').textContent = text;
+  return text;
+}
+
+$('#compatBtn').onclick = async () => {
+  $('#compatBtn').disabled = true;
+  $('#compatOut').textContent = '检测中…';
+  await runCompat(true);
+  $('#compatBtn').disabled = false;
+};
+
+$('#copyBtn').onclick = async () => {
+  const t = $('#compatOut').textContent;
+  try {
+    await navigator.clipboard.writeText(t);
+    msg($('#mainMsg'), '报告已复制到剪贴板', 'ok');
+  } catch(e) {
+    msg($('#mainMsg'), '复制失败，请手动选中下方文本复制', 'err');
+  }
+};
+
+$('#rebootBtn').onclick = async () => {
+  if (!confirm('确定要重启路由器吗？重启期间会断网约 1-2 分钟。')) return;
+  const r = await post('/api/reboot');
+  msg($('#mainMsg'), r.ok ? '已发送重启指令' : (r.msg||'重启失败'), r.ok?'ok':'err');
+};
+
+$('#logoutBtn').onclick = async () => {
+  await post('/api/logout');
+  location.reload();
+};
+
+$('#refreshBtn').onclick = loadAll;
+
+function escapeHtml(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// 启动时检查是否已有有效会话
+(async () => {
+  showPage(location.hash.slice(1));
+  const r = await api('/api/state');
+  if (r.logged) { showMain(); loadAll(); }
+  else { $('#hostInfo').textContent = '目标路由器：' + (r.host||''); }
+})();
+</script>
+</body>
+</html>
